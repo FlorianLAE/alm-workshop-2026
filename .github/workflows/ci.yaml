@@ -9,6 +9,10 @@ on:
   release:
     types:
       - published
+  # Build every pull request to main, so the ruleset can require a green run
+  pull_request:
+    branches:
+      - main
 
 env:
   CONTAINER_REPOSITORY: quay.io/wout_slaets # PUT YOUR OWN USERNAME HERE
@@ -22,6 +26,7 @@ jobs:
 
       # Quay.io login
       - name: Login to Quay.io
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v4
         with:
           registry: quay.io
@@ -42,5 +47,6 @@ jobs:
         with:
           context: .
           file: Dockerfile
-          push: true
+          # A pull request only has to build, it doesn't publish an image
+          push: ${{ github.event_name != 'pull_request' }}
           tags: ${{ steps.meta.outputs.tags }}
