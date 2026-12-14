@@ -284,7 +284,7 @@ You now have a fully functional **CI/CD pipeline**, supporting automated builds,
 The next step is to now improve upon this, so that you as a developer can focus solely on producing the code. Choose some of the extra tasks below.
 
 ## **Extra tasks**
-The extra tasks are ordered from most to least important for a complete ALM setup, but you can pick them in any order. Each task lists a rough time. Most extras have a solution branch `solution/extra-<number>-...`, built on top of the Task 6 solution. Extras 3, 7 and 17 have none, because they only use settings, the console or Copilot.
+The extra tasks are ordered from most to least important for a complete ALM setup, but you can pick them in any order. Each task lists a rough time. Most extras have a solution branch `solution/extra-<number>-...`, built on top of the Task 6 solution (Extra 6 builds on Extra 5). Extras 3, 7 and 17 have none, because they only use settings, the console or Copilot.
 
 ### **Extra 1: Tests in the pipeline** (~30 min)
 #### **Problem Statement**
