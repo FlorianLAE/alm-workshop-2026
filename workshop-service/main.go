@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func defaultHandler(w http.ResponseWriter, r *http.Request) {
@@ -26,7 +28,9 @@ func main() {
 		json.NewEncoder(w).Encode(struct{ Status string }{Status: "OK"})
 	})
 	// Define the /workshop endpoint
-	http.HandleFunc("/workshop", WorkshopHandler)
+	http.Handle("/workshop", promhttp.InstrumentHandlerCounter(workshopRequests, http.HandlerFunc(WorkshopHandler)))
+	// Prometheus metrics, including the Go runtime metrics
+	http.Handle("/metrics", promhttp.Handler())
 
 	// Start the server on port 3000
 	slog.Info("Starting server on localhost:3000")
