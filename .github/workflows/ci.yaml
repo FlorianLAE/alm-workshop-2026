@@ -31,10 +31,15 @@ jobs:
       - name: Extract metadata (tags, labels) for Docker
         uses: docker/metadata-action@v6
         id: meta
+        env:
+          # type=sha uses 7 characters by default
+          DOCKER_METADATA_SHORT_SHA_LENGTH: 8
         with:
           images: ${{ env.CONTAINER_REPOSITORY }}/${{ env.CONTAINER_IMAGE }}
+          # main keeps its branch tag, other branches get dev-<first 8 characters of the commit>, releases get their version
           tags: |
-            type=ref,event=branch
+            type=ref,event=branch,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,prefix=dev-,enable=${{ github.event_name == 'push' && github.ref != 'refs/heads/main' }}
             type=semver,pattern={{version}}
 
       - name: Build and push Docker image
