@@ -9,25 +9,19 @@ WORKDIR /app
 # Copy all the Go source code
 COPY workshop-service/. .
 
-# Build the Go application and output the binary to path
-RUN go build -v -o bin/workshop
+# Build a static binary: the run image has no C libraries
+RUN CGO_ENABLED=0 go build -v -o bin/workshop
 
 ###########
 ### RUN ###
 ###########
-FROM golang:1.27 AS run
-
-# Everything will be executed in this working directory in the container
-WORKDIR /app
+# Only the binary and a few base files: no shell, no package manager, no Go toolchain
+FROM gcr.io/distroless/static-debian13:nonroot AS run
 
 # Copy from the "build" container the binary that we created in there
-# We don't need all the source code only the compiled binary is enough, this can drastically reduce the "run" container size
 COPY --from=build /app/bin/workshop /app/bin/workshop
 
-# This makes sure that the application will run correctly on OpenShift
-RUN chgrp -R 0 /app/bin/workshop && \
-    chmod +x /app/bin/workshop && \
-    chmod -R g=u /app/bin/workshop
+# No chgrp/chmod needed: the binary is world-executable, so OpenShift's random user can run it
 
 # This a documentation line, it does not actually open up port 3000
 EXPOSE 3000
