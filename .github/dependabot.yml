@@ -1,0 +1,18 @@
+version: 2
+updates:
+  # Bumps the pinned commit SHAs in the workflows and keeps the version comment in sync
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: gomod
+    directory: /workshop-service
+    schedule:
+      interval: weekly
+
+  # The golang base images in the Dockerfile
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
