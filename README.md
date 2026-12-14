@@ -284,7 +284,7 @@ You now have a fully functional **CI/CD pipeline**, supporting automated builds,
 The next step is to now improve upon this, so that you as a developer can focus solely on producing the code. Choose some of the extra tasks below.
 
 ## **Extra tasks**
-The extra tasks are ordered from most to least important for a complete ALM setup, but you can pick them in any order. Each task lists a rough time, and there are no solution branches for these.
+The extra tasks are ordered from most to least important for a complete ALM setup, but you can pick them in any order. Each task lists a rough time. Most extras have a solution branch `solution/extra-<number>-...`, built on top of the Task 6 solution. Extras 3, 7 and 17 have none, because they only use settings, the console or Copilot.
 
 ### **Extra 1: Tests in the pipeline** (~30 min)
 #### **Problem Statement**
@@ -332,6 +332,7 @@ Someone has to decide the next version number and create every release by hand.
 2. Add [release-please](https://github.com/googleapis/release-please-action) to `main`. It keeps a release pull request open with the next version and a changelog. Merging it creates the release.
    * **HINT**: a release created with the default `GITHUB_TOKEN` does not trigger other workflows, so your CI won't build the image. Build it in the same workflow when release-please reports `release_created`.
    * **HINT**: release-please tags as `v1.2.0`. Does your SemVer tag rule still produce `1.2.0`?
+   * **HINT**: is GitHub Actions allowed to create pull requests in your repository? Look in **Settings > Actions > General**.
 
 ---
 
@@ -344,6 +345,7 @@ After every release you still edit the image tag in `openshift.yaml` by hand.
 2. Deploy exactly the image of that release to DEV, for example with `oc set image`, or with `kustomize edit set image` if you did Extra 10.
    * **HINT**: the version is in `github.event.release.tag_name`.
    * **HINT**: if the pipeline sets the tag, what does the tag in `openshift.yaml` still mean? Which one is the truth?
+   * **HINT**: the CI pipeline builds the release image at the same time. Is the image already in Quay when your deploy starts?
 
 ---
 
