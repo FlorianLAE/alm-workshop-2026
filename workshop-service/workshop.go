@@ -26,12 +26,7 @@ var workshop = Workshop{
 }
 
 func getWorkshopHandler(w http.ResponseWriter, r *http.Request) {
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	// Encode the struct to JSON and write it to the response
-	json.NewEncoder(w).Encode(workshop)
+	writeJSON(w, http.StatusOK, workshop)
 }
 
 func isValidSweaterScore(score int8) bool {
@@ -43,23 +38,19 @@ func postWorkshopHandler(w http.ResponseWriter, r *http.Request) {
 	var newWorkshop Workshop
 	err := json.NewDecoder(r.Body).Decode(&newWorkshop)
 	if err != nil {
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("Invalid JSON data"))
+		http.Error(w, "Invalid JSON data", http.StatusBadRequest)
 		return
 	}
 
 	if !isValidSweaterScore(newWorkshop.SweaterScore) {
-		w.WriteHeader(http.StatusBadRequest)
-		w.Write([]byte("SweaterScore must be between 1 and 10"))
+		http.Error(w, "SweaterScore must be between 1 and 10", http.StatusBadRequest)
 		return
 	}
 
 	// Update the workshop details
 	workshop = newWorkshop
 
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	json.NewEncoder(w).Encode(workshop)
+	writeJSON(w, http.StatusOK, workshop)
 }
 
 func WorkshopHandler(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +60,6 @@ func WorkshopHandler(w http.ResponseWriter, r *http.Request) {
 	case "POST":
 		postWorkshopHandler(w, r)
 	default:
-		w.WriteHeader(http.StatusMethodNotAllowed)
-		w.Write([]byte("Method not allowed"))
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
 }
