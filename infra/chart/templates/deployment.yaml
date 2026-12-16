@@ -1,0 +1,26 @@
+kind: Deployment
+apiVersion: apps/v1
+metadata:
+  name: {{ include "alm-workshop.name" . }}
+  labels:
+    app: {{ include "alm-workshop.name" . }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      app: {{ include "alm-workshop.name" . }}
+  template:
+    metadata:
+      labels:
+        app: {{ include "alm-workshop.name" . }}
+    spec:
+      containers:
+        - name: workshop
+          image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
+          env:
+            - name: DEFAULT_SWEATERSCORE
+              value: {{ .Values.defaultSweaterScore | quote }}
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+              protocol: TCP

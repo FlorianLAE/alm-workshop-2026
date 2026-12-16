@@ -1,0 +1,5 @@
+apiVersion: v2
+name: alm-workshop
+description: The ALM workshop service on OpenShift
+type: application
+version: 0.1.0

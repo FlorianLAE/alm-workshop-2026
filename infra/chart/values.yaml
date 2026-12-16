@@ -1,0 +1,7 @@
+# Defaults, overridden per environment in values-dev.yaml and values-tst.yaml
+env: dev
+replicas: 1
+image:
+  repository: quay.io/wout_slaets/alm-workshop # PUT YOUR OWN USERNAME HERE
+  tag: 1.1.0
+defaultSweaterScore: 7

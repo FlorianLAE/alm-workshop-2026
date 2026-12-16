@@ -31,7 +31,11 @@ jobs:
           openshift_token: ${{ secrets.OPENSHIFT_TOKEN }}
           namespace: ${{ env.OPENSHIFT_NAMESPACE }}
 
-      - name: Apply Openshift YAML
+      # Helm 4 (preinstalled) applies server-side: --take-ownership and --force-conflicts take over what oc apply created before
+      - name: Deploy with Helm
         run: |
-          oc apply -f infra/openshift.yaml -n $OPENSHIFT_NAMESPACE
-          oc apply -f infra/openshift-tst.yaml -n $OPENSHIFT_NAMESPACE
+          for env in dev tst; do
+            helm upgrade --install alm-workshop-$env infra/chart \
+              -f infra/chart/values-$env.yaml \
+              -n $OPENSHIFT_NAMESPACE --take-ownership --force-conflicts --wait --timeout 5m
+          done

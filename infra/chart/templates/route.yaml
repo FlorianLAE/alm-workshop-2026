@@ -1,0 +1,16 @@
+kind: Route
+apiVersion: route.openshift.io/v1
+metadata:
+  name: {{ include "alm-workshop.name" . }}
+  labels:
+    app: {{ include "alm-workshop.name" . }}
+spec:
+  to:
+    kind: Service
+    name: {{ include "alm-workshop.name" . }}
+    weight: 100
+  port:
+    targetPort: 3000-tcp
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
