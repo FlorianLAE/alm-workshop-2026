@@ -1,0 +1,18 @@
+# Only what differs for TST
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+namePrefix: tst-
+# Same app label as before, so the existing Deployment selector doesn't change
+labels:
+  - pairs:
+      app: tst-alm-workshop-2026-app
+    includeSelectors: true
+    includeTemplates: true
+images:
+  - name: quay.io/wout_slaets/alm-workshop
+    newTag: 1.1.0
+replicas:
+  - name: alm-workshop-2026-app
+    count: 1

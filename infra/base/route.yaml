@@ -1,0 +1,18 @@
+# Route: https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/ingress_and_load_balancing/routes
+# In short: An OpenShift specific concept but equal to the Ingress resource in Kubernetes with some extra sugar on-top. The Route exposes your selected service to the outside world via a hostname (e.g. workshop-test-for-ae.com). If no hostname is defined in the spec it will use cluster defaults. We will do this as we don't have any custom domains right now.
+kind: Route
+apiVersion: route.openshift.io/v1
+metadata:
+  name: alm-workshop-2026-app
+  labels:
+    app: alm-workshop-2026-app
+spec:
+  to:
+    kind: Service
+    name: alm-workshop-2026-app
+    weight: 100
+  port:
+    targetPort: 3000-tcp
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

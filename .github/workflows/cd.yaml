@@ -31,7 +31,10 @@ jobs:
           openshift_token: ${{ secrets.OPENSHIFT_TOKEN }}
           namespace: ${{ env.OPENSHIFT_NAMESPACE }}
 
+      # One overlay per environment, both deployed from main
       - name: Apply Openshift YAML
         run: |
-          oc apply -f infra/openshift.yaml -n $OPENSHIFT_NAMESPACE
-          oc apply -f infra/openshift-tst.yaml -n $OPENSHIFT_NAMESPACE
+          for env in dev tst; do
+            oc apply -k infra/overlays/$env -n $OPENSHIFT_NAMESPACE
+            oc rollout status deployment/$env-alm-workshop-2026-app -n $OPENSHIFT_NAMESPACE --timeout=5m
+          done

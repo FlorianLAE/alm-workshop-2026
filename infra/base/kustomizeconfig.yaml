@@ -1,0 +1,6 @@
+# Kustomize doesn't know OpenShift Routes: rename the Service a Route points to as well
+nameReference:
+  - kind: Service
+    fieldSpecs:
+      - kind: Route
+        path: spec/to/name
