@@ -8,8 +8,7 @@ metadata:
   labels:
     app: tst-alm-workshop-2026-app
 spec:
-  ## TODO: Update replica amount
-  replicas: 1
+  # No replicas here: the HorizontalPodAutoscaler owns the pod count, every apply would reset it
   selector:
     matchLabels:
       # Indicates to which pods the Deployment controller should bind
@@ -32,6 +31,14 @@ spec:
           ports:
             - containerPort: 3000
               protocol: TCP
+          # The autoscaler calculates CPU usage as a percentage of the request
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
 ---
 # Service: https://kubernetes.io/docs/concepts/services-networking/service/
 # In short: a Service is a method for exposing a network application that is running as one or more Pods in your cluster. It uses the dynamic service discovery via labels to allow for new pods to start / stop on-demand.
@@ -69,3 +76,26 @@ spec:
   tls:
     termination: edge
     insecureEdgeTerminationPolicy: Redirect
+---
+# HorizontalPodAutoscaler: https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/
+# In short: adds pods when the average CPU usage goes above the target, and removes them again when it drops.
+kind: HorizontalPodAutoscaler
+apiVersion: autoscaling/v2
+metadata:
+  name: tst-alm-workshop-2026-app
+  labels:
+    app: tst-alm-workshop-2026-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: tst-alm-workshop-2026-app
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
