@@ -41,10 +41,12 @@ jobs:
           oc apply -f infra/openshift.yaml -n $OPENSHIFT_NAMESPACE
           oc apply -f infra/openshift-tst.yaml -n $OPENSHIFT_NAMESPACE
 
-  deploy-release:
+  deploy-release-dev:
     if: github.event_name == 'release'
     environment: development
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.deploy.outputs.image }}
     env:
       IMAGE: ${{ github.event.release.tag_name }}
       DEPLOYMENT: dev-alm-workshop-2026-app
@@ -77,6 +79,34 @@ jobs:
           namespace: ${{ env.OPENSHIFT_NAMESPACE }}
 
       - name: Deploy the release image to DEV
+        id: deploy
         run: |
           oc set image deployment/$DEPLOYMENT workshop=$CONTAINER_REPOSITORY/$CONTAINER_IMAGE:$IMAGE -n $OPENSHIFT_NAMESPACE
+          oc rollout status deployment/$DEPLOYMENT -n $OPENSHIFT_NAMESPACE --timeout=5m
+          echo "image=$CONTAINER_REPOSITORY/$CONTAINER_IMAGE:$IMAGE" >> "$GITHUB_OUTPUT"
+
+  # Waits for a required reviewer on the tst environment, then promotes the exact image that runs on DEV
+  promote-release-tst:
+    needs: deploy-release-dev
+    environment: tst
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ needs.deploy-release-dev.outputs.image }}
+      DEPLOYMENT: tst-alm-workshop-2026-app
+    steps:
+      - name: Install OpenShift CLI
+        uses: redhat-actions/openshift-tools-installer@v3
+        with:
+          oc: latest
+
+      - name: Login OpenShift
+        uses: redhat-actions/oc-login@v2
+        with:
+          openshift_server_url: ${{ env.OPENSHIFT_SERVER }}
+          openshift_token: ${{ secrets.OPENSHIFT_TOKEN }}
+          namespace: ${{ env.OPENSHIFT_NAMESPACE }}
+
+      - name: Deploy the DEV image to TST
+        run: |
+          oc set image deployment/$DEPLOYMENT workshop=$IMAGE -n $OPENSHIFT_NAMESPACE
           oc rollout status deployment/$DEPLOYMENT -n $OPENSHIFT_NAMESPACE --timeout=5m
