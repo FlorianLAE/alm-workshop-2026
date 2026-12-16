@@ -22,25 +22,24 @@ The workshop is divided into several tasks, each serving as a checkpoint. If you
 
 ### What we're building
 
-A typical ALM setup: every change is built automatically, releases get a version number, and each environment has its own branch and its own deployment.
+A typical ALM setup: every change is built automatically, releases get a version number, and every environment is deployed from the same `main` branch. This is **trunk-based development**: there is no branch per environment, only a manifest per environment.
 
 ```mermaid
 gitGraph
     commit id: "initial"
     commit id: "build pipeline" tag: "1.0.0"
-    branch dev
-    commit id: "feature"
-    commit id: "fix" tag: "1.1.0"
-    branch tst
-    commit id: "promote 1.1.0"
+    commit id: "deploy DEV"
+    commit id: "feature" tag: "1.1.0"
+    commit id: "TST 1.0.0"
+    commit id: "promote TST to 1.1.0"
 ```
 
 ```mermaid
 flowchart LR
-    dev(["Developer"]) -->|push| repo["Git repository<br/>one branch per environment"]
+    dev(["Developer"]) -->|push| repo["Git repository<br/>one main branch,<br/>a manifest per environment"]
     repo -->|every push, every release| ci["CI<br/>build and push image"]
     ci --> reg[("Container registry<br/>versioned images")]
-    repo -->|push to an environment branch| cd["CD<br/>apply infrastructure as code"]
+    repo -->|push to main| cd["CD<br/>apply infrastructure as code"]
     cd --> DEV["DEV environment"]
     cd --> TST["TST environment"]
     reg -. image pull .-> DEV
@@ -107,7 +106,7 @@ Use exactly these names, so your setup matches the solution branches and we can 
 | Quay repository | `alm-workshop`, **Public** |
 | Quay robot account | any name, with **Write** permission on `alm-workshop` |
 | GitHub repository **secrets** | `QUAY_USERNAME`, `QUAY_PASSWORD`, `OPENSHIFT_TOKEN` |
-| Branches | `dev`, `tst` |
+| Branches | only `main` |
 | Releases | `1.0.0`, `1.1.0`, without a `v` |
 | OpenShift project | `<your-username>-dev`, created for you by the Sandbox |
 
@@ -202,26 +201,25 @@ We'll use **Infrastructure as Code (IaC)** to automate OpenShift deployments.
 
     ![Delete application](docs/openshift-delete-app.png)
 
-2. Create a new branch `dev` from `main`.
-3. Read the openshift.yaml to understand the Kubernetes resources and what they do.
-4. Modify `openshift.yaml` to use your Quay.io image.
-5. Login to the cluster from a CLI: click your username in the top right corner and choose **Copy login command**.
+2. Read the openshift.yaml to understand the Kubernetes resources and what they do.
+3. Modify `openshift.yaml` to use your Quay.io image.
+4. Login to the cluster from a CLI: click your username in the top right corner and choose **Copy login command**.
    
     ![OpenShift Login command](docs/openshift-login-command.png)
 
     * Run the `oc login ...` command in your Codespace terminal, then select your project with `oc project <your-username>-dev`. Without it, your commands run in `default` and fail with **Forbidden**.
 
-6. You should now be able to do several commands using the OpenShift CLI:
+5. You should now be able to do several commands using the OpenShift CLI:
    * `oc get pods` to see your pods that are running
    * `oc get deployments` will show you the deployment resource that OpenShift created for us in the previous step
    * `oc get svc` will show the services
    * `oc get routes` will show the routes & the urls from which you can connect
    * `oc apply -f infra/openshift.yaml` will deploy your application
-7. Automate this deployment process by modifying the `cd.yaml` pipeline.
+6. Automate this deployment process by modifying the `cd.yaml` pipeline.
    * Move the file from `.github/` to `.github/workflows/` so the pipeline will automatically be picked up by GitHub Actions.
    * Provide the correct secrets to login to the OpenShift cluster from your repository.
      * The server URL is in the login command. Your namespace is shown as **Project** in the console, for example `<your-username>-dev`.
-   * Make sure that this pipeline only runs from the dev branch.
+   * Make sure that this pipeline only runs from the `main` branch. We work trunk-based: every environment is deployed from `main`.
    * Don't use your personal login token in the pipeline. The `oc-login` action runs `oc logout` at the end of every job, which revokes a personal token, so your next run fails with "The token provided is invalid or expired". Create a service account for the pipeline instead:
      ```sh
      oc project <your-username>-dev
@@ -235,8 +233,8 @@ We'll use **Infrastructure as Code (IaC)** to automate OpenShift deployments.
      ```
      Select all, copy, paste it into the secret, then `rm /tmp/token.txt`. The token starts with `eyJ`.
      * **HINT**: Why `edit` and not `admin`? Give the pipeline only the rights it needs.
-8. Make a change in the openshift.yaml (update the replicas) and let the pipeline apply the changes.
-9. Validate the changes via the UI or via the CLI.
+7. Make a change in the openshift.yaml (update the replicas) and let the pipeline apply the changes.
+8. Validate the changes via the UI or via the CLI.
 
 ---
 
@@ -264,17 +262,18 @@ We'll update the application to:
 Right now, we only have a **DEV** environment. We need a **TST** (Test) environment.
 
 #### **Solution Approach**
-We'll create a separate **TST branch** and adjust configurations accordingly.
+We stay on `main`: TST gets its own manifest next to the DEV one, pinned to a released version. Promoting a version to TST is a commit that changes that version.
 
 #### **Steps**
-1. Create a new branch `tst` from `dev`.
-2. Modify the `openshift.yaml` to:
+1. Copy `infra/openshift.yaml` to `infra/openshift-tst.yaml`.
+2. Modify `openshift-tst.yaml` to:
     * Use different names for **Deployment, Service, and Route** by using `tst-` instead of `dev-`.
       * Normally we would use "Namespaces" to avoid naming conflicts, but the OpenShift Sandbox does not allow us to create multiple namespaces due to security risks.
     * Ensure it deploys only released versions (not latest dev builds).
-3. Update the pipeline to trigger on the **TST branch**.
-   * **HINT**: is there still a hardcoded `dev-` name in your pipeline?
-4. Deploy version **1.0.0**, then later **update to 1.1.0**.
+3. Update the pipeline so it applies the TST manifest too.
+4. Deploy version **1.0.0** to TST, then later **update to 1.1.0**.
+   * **HINT**: DEV and TST are deployed from the same commit now. Where do you see which version runs in which environment?
+5. Think about it: how would you merge a half-finished feature into `main` without it showing up in TST? Look at how SweaterScore gets its default value.
 
 ---
 
@@ -351,13 +350,14 @@ After every release you still edit the image tag in `openshift.yaml` by hand.
 
 ### **Extra 6: Promote one image with an approval** (~45 min)
 #### **Problem Statement**
-With a branch per environment, DEV and TST can drift apart. A better practice is to build once and promote the same image.
+Promoting to TST is a manual commit, and nobody signs off on what reaches TST. A better practice is to promote the exact image that already runs on DEV, after an approval.
 
 #### **Steps**
 1. Create a GitHub Environment `tst` with yourself as **required reviewer**.
 2. Extend the CD pipeline with a second job that deploys the same image tag to TST after DEV succeeds.
 3. The TST job waits for your approval before it runs.
    * **HINT**: pass the image tag from one job to the next with job `outputs`.
+   * **HINT**: after the promotion, what happens to TST at the next push to `main`?
 
 ---
 
